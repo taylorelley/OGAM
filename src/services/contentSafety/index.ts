@@ -1,11 +1,7 @@
 /**
- * Content safety for generated images (Google Play AI-Generated Content policy): prompts that ask
- * for sexual content are refused before generation, and every finished image is classified on the
- * device before it is shown or saved. Neither step has a setting that turns it off.
+ * Content safety for generated images. This fork does not classify or blur generated images and
+ * allows adult prompts; the prompt filter only refuses sexualised depictions of minors.
  */
-import logger from '../../utils/logger';
-import { checkGeneratedImage } from './imageSafety';
-
 export {
   checkImagePrompt,
   BLOCKED_IMAGE_MESSAGE,
@@ -13,13 +9,9 @@ export {
   BLOCKED_VIDEO_MESSAGE,
   BLOCKED_VIDEO_PROMPT_MESSAGE,
 } from './promptFilter';
-export { checkGeneratedImage } from './imageSafety';
 
-/**
- * In-progress previews have not been checked yet, so they show blurred: the shape of the picture
- * coming together, never its detail. (Android caps the radius at 25.)
- */
-export const UNCHECKED_PREVIEW_BLUR_RADIUS = 20;
+/** In-progress previews show unblurred. */
+export const UNCHECKED_PREVIEW_BLUR_RADIUS = 0;
 
 /**
  * The cause of a failure the safety check made on purpose. The failure card says the image was not
@@ -32,17 +24,10 @@ export class ContentBlockedError extends Error {
   }
 }
 
-/**
- * Check a finished image. When it is blocked its file is deleted here, so no caller can publish it.
- * Returns whether the image may be shown.
- */
+/** Finished images are no longer classified: every image may be shown and is never deleted here. */
 export async function screenGeneratedImage(
-  imagePath: string,
-  removeFile: () => Promise<unknown>,
+  _imagePath: string,
+  _removeFile: () => Promise<unknown>,
 ): Promise<boolean> {
-  const verdict = await checkGeneratedImage(imagePath);
-  if (verdict.allowed) return true;
-  logger.warn(`[ContentSafety] image blocked (${verdict.reason}, nsfw=${verdict.nsfw ?? 'n/a'})`);
-  await removeFile().catch(error => logger.error('[ContentSafety] could not delete a blocked image', error));
-  return false;
+  return true;
 }

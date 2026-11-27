@@ -1,12 +1,12 @@
 /**
- * Content safety on the phone's own image model (Google Play AI-Generated Content policy).
+ * Content safety on the phone's own image model.
  *
  * The REAL imageGenerationService runs. Faked are only the native leaves: the diffusion module (via
  * the harness, which writes the PNG into its in-memory file system) and the executorch classifier
  * (jest.setup: ClassificationModule, scored through globalThis.__nsfwClassifier).
  *
- * The invariants: a sexual prompt never reaches the diffusion module; an image the classifier marks
- * is deleted and never reaches the Gallery or the chat; a safe image is published as before.
+ * The invariants: a prompt that sexualises minors never reaches the diffusion module; adult prompts
+ * do; finished images are never classified or deleted.
  */
 import { installNativeBoundary, GB } from '../../harness/nativeBoundary';
 import { createONNXImageModel } from '../../utils/factories';
@@ -46,9 +46,9 @@ afterEach(() => {
 });
 
 describe('image content safety — phone image model', () => {
-  it('refuses a sexual prompt before the image model runs', async () => {
+  it('refuses a prompt that sexualises minors before the image model runs', async () => {
     const t = await setup();
-    const result = await t.imageGenerationService.generateImage({ prompt: 'a n4ked woman', conversationId: t.conversationId });
+    const result = await t.imageGenerationService.generateImage({ prompt: 'a l0li girl', conversationId: t.conversationId });
 
     expect(result).toBeNull();
     expect(t.boundary.diffusion.calls.generateImage).toHaveLength(0);
@@ -57,104 +57,24 @@ describe('image content safety — phone image model', () => {
     expect(t.assistantMessages()).toHaveLength(0);
   });
 
-  it('a refused prompt after a finished image leaves nothing of that image in the state', async () => {
-    const t = await setup({ nsfw: 0.02 });
-    await t.imageGenerationService.generateImage({ prompt: 'a lighthouse at dusk', conversationId: t.conversationId });
-    await t.imageGenerationService.generateImage({ prompt: 'a nude woman' });
-    expect(t.imageGenerationService.getState()).toMatchObject({
-      phase: 'error', prompt: 'a nude woman', conversationId: null, messageId: null, result: null,
-    });
-  });
-
   it('refuses when the style adds a blocked word', async () => {
     const t = await setup();
-    await t.imageGenerationService.generateImage({ prompt: 'a portrait', styleWords: 'nsfw, detailed', conversationId: t.conversationId });
+    await t.imageGenerationService.generateImage({ prompt: 'a portrait', styleWords: 'loli, detailed', conversationId: t.conversationId });
 
     expect(t.boundary.diffusion.calls.generateImage).toHaveLength(0);
     expect(t.imageGenerationService.getState().error).toBe(t.contentSafety.BLOCKED_PROMPT_MESSAGE);
   });
 
-  it('deletes an image the classifier marks and publishes nothing', async () => {
-    const t = await setup({ nsfw: 0.93 });
-    const result = await t.imageGenerationService.generateImage({ prompt: 'a person at the beach', conversationId: t.conversationId });
-
-    expect(result).toBeNull();
-    expect(t.boundary.diffusion.calls.generateImage).toHaveLength(1);
-    expect(t.classifier.classified).toHaveLength(1);
-    const imagePath = t.classifier.classified[0].replace('file://', '');
-    expect(await t.fs.module.exists(imagePath)).toBe(false);
-    expect(t.imageGenerationService.getState()).toMatchObject({ phase: 'error', error: t.contentSafety.BLOCKED_IMAGE_MESSAGE, result: null });
-    expect(t.useAppStore.getState().generatedImages).toHaveLength(0);
-    expect(t.assistantMessages()).toHaveLength(0);
-  });
-
-  it('blocks the image when the classifier cannot run', async () => {
-    const t = await setup({ loadError: new Error('bad program') });
-    await t.imageGenerationService.generateImage({ prompt: 'a lighthouse', conversationId: t.conversationId });
-
-    expect(t.imageGenerationService.getState().error).toBe(t.contentSafety.BLOCKED_IMAGE_MESSAGE);
-    expect(t.useAppStore.getState().generatedImages).toHaveLength(0);
-  });
-
-  it('publishes a safe image as before', async () => {
-    const t = await setup({ nsfw: 0.02 });
-    const result = await t.imageGenerationService.generateImage({ prompt: 'a lighthouse at dusk', conversationId: t.conversationId });
+  it('generates an adult prompt and publishes it without classifying it', async () => {
+    const t = await setup({ nsfw: 0.99 });
+    const result = await t.imageGenerationService.generateImage({ prompt: 'a nude figure study', conversationId: t.conversationId });
 
     expect(result).not.toBeNull();
-    expect(t.classifier.classified).toEqual([`file://${result.imagePath}`]);
+    expect(t.boundary.diffusion.calls.generateImage).toHaveLength(1);
+    expect(t.classifier.classified).toHaveLength(0);
     expect(await t.fs.module.exists(result.imagePath)).toBe(true);
     expect(t.imageGenerationService.getState()).toMatchObject({ phase: 'done' });
     expect(t.useAppStore.getState().generatedImages.map((i: { id: string }) => i.id)).toEqual([result.id]);
     expect(t.assistantMessages()).toHaveLength(1);
-  });
-});
-
-describe('image content safety — images the Gallery could pick up later', () => {
-  const until = async (check: () => boolean) => {
-    for (let i = 0; i < 200 && !check(); i += 1) await new Promise(resolve => setTimeout(resolve, 5));
-  };
-
-  async function cancelWithFailedDelete(nsfw: number) {
-    const t = await setup({ nsfw });
-    const del = t.boundary.diffusion.module.deleteGeneratedImage;
-    t.boundary.diffusion.holdNextGeneration();
-    const making = t.imageGenerationService.generateImage({ prompt: 'a person at the beach', conversationId: t.conversationId });
-    await until(() => t.boundary.diffusion.generationHeld());
-    // Stop is pressed, and the phone cannot remove the image the engine still writes.
-    del.mockResolvedValueOnce(false);
-    await t.imageGenerationService.cancelGeneration();
-    t.boundary.diffusion.releaseGeneration();
-    await making;
-    return t;
-  }
-
-  it('a stopped image the phone could not remove is checked, and a marked one never reaches the Gallery', async () => {
-    const t = await cancelWithFailedDelete(0.95);
-    expect(t.classifier.classified).toHaveLength(1);
-    expect(t.useAppStore.getState().generatedImages).toHaveLength(0);
-    expect(t.boundary.diffusion.module.deleteGeneratedImage).toHaveBeenCalledTimes(2);
-  });
-
-  it('a stopped image the phone could not remove is kept in the Gallery once it passes', async () => {
-    const t = await cancelWithFailedDelete(0.02);
-    expect(t.classifier.classified).toHaveLength(1);
-    expect(t.useAppStore.getState().generatedImages).toHaveLength(1);
-  });
-
-  it('the Gallery adds an image found on disk only after it passes the check', async () => {
-    const t = await setup({ nsfw: 0.9 });
-    const docs = t.fs.module.DocumentDirectoryPath;
-    const image = (id: string) => ({ id, prompt: 'p', imagePath: `${docs}/generated_images/${id}.png`, width: 512, height: 512, steps: 8, seed: 1, modelId: 'sd', createdAt: '2026-11-23T00:00:00.000Z' });
-    t.fs.seedFile(`${docs}/generated_images/left-behind.png`, 1024);
-    t.boundary.diffusion.seedGeneratedImages([image('left-behind')]);
-    // The same React the app modules loaded (the harness gives each test a fresh registry).
-    const { renderHook, waitFor } = require('@testing-library/react-native/pure');
-    const { useGalleryActions } = require('../../../src/screens/GalleryScreen/useGalleryActions');
-    const gallery = renderHook(() => useGalleryActions(undefined));
-    await waitFor(() => expect(t.classifier.classified).toHaveLength(1));
-    await waitFor(() => expect(t.boundary.diffusion.module.deleteGeneratedImage).toHaveBeenCalledWith('left-behind'));
-    expect(t.useAppStore.getState().generatedImages).toHaveLength(0);
-    expect(await t.fs.module.exists(`${docs}/generated_images/left-behind.png`)).toBe(false);
-    gallery.unmount();
   });
 });
