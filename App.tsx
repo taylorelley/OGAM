@@ -3,6 +3,7 @@
  * Private AI assistant that runs entirely on your device
  */
 
+import { registerForkFeatures } from './src/fork';
 import 'react-native-gesture-handler';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, LogBox } from 'react-native';
@@ -409,6 +410,8 @@ function App() {
         // read, then activate only the capabilities that entitlement permits.
         // loadProFeatures separately projects cached credential access from a
         // Debug developer unlock; Sync reconciliation owns device admission.
+        // This fork's own features (memory, MCP servers, spoken replies, actions) need no licence.
+        registerForkFeatures();
         logger.log('[BOOT] load pro features');
         await loadProFeatures();
       } catch (proError) {

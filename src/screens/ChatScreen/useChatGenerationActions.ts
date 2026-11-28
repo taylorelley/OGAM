@@ -20,6 +20,7 @@ import {
   buildToolSystemPromptHint,
   contextCompactionService,
 } from '../../services';
+import { withPersonaMemory } from '../../fork/memory/memoryPrompt';
 import { getToolExtensions } from '../../services/tools/extensions';
 import {
   invalidateActiveConversation,
@@ -773,7 +774,7 @@ function resolveToolsAndPrompt(
 
   // The reply-language line goes on when the person turned "Reply in my language" on.
   const rawPrompt = withReplyLanguage(
-    resolveSystemPrompt(project?.systemPrompt, deps.settings.systemPrompt),
+    withPersonaMemory(resolveSystemPrompt(project?.systemPrompt, deps.settings.systemPrompt), project?.id),
     activeLocale().code,
     useLocaleStore.getState().replyInLanguage,
   );
