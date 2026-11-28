@@ -41,6 +41,7 @@ export const createForkStyles = (colors: ThemeColors, _shadows: ThemeShadows) =>
   section: { marginBottom: SPACING.lg },
   labelFirst: { marginTop: 0 },
   inputSpaced: { marginTop: SPACING.sm },
+  draftCard: { marginTop: SPACING.sm },
   inputMultiline: { minHeight: 88, textAlignVertical: 'top' as const },
   actions: { flexDirection: 'row' as const, gap: SPACING.md, marginTop: SPACING.lg, flexWrap: 'wrap' as const },
   hint: { ...TYPOGRAPHY.bodySmall, color: colors.textMuted, marginTop: SPACING.md },

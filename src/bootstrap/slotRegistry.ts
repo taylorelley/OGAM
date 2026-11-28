@@ -81,6 +81,9 @@ export const SLOTS = {
   /** Expanded content for a Pro task tool-result row. Core keeps the compact row and Pro owns the
    *  authoritative live, replay, and control detail. */
   taskToolDetail: 'message.taskToolDetail',
+  /** ({ message }) — shown under any tool-result row, e.g. an Approve card for a drafted action.
+   *  The component renders nothing for tools it does not own. */
+  toolResultAction: 'message.toolResultAction',
   /** Extra row in the chat-input quick-settings popover (voice mode toggle). */
   quickSettingsAudioRow: 'quickSettings.audioRow',
   /** One-tap Chat↔Audio interface toggle in the chat-input pill icon row.

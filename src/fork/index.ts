@@ -13,6 +13,9 @@ import { FORK_MEMORY_SCREEN, ForkMemoryScreen } from './ui/ForkMemoryScreen';
 import { ForkSettingsSection, addForkSettingsRow } from './ui/ForkSettingsSection';
 import { FORK_VOICE_SCREEN, ForkVoiceScreen } from './ui/ForkVoiceScreen';
 import { registerVoiceHooks } from './voice/voiceHooks';
+import { registerSlot, SLOTS } from '../bootstrap/slotRegistry';
+import { actionsExtension } from './actions/actionsExtension';
+import { DraftApprovalCard } from './ui/DraftApprovalCard';
 
 let registered = false;
 
@@ -54,6 +57,17 @@ export function registerForkFeatures(): void {
     title: 'Voice',
     subtitle: 'Read replies aloud with the phone’s voice',
     screen: FORK_VOICE_SCREEN,
+  });
+
+  registerToolExtension(actionsExtension);
+  registerSlot(SLOTS.toolResultAction, DraftApprovalCard);
+  addForkSettingsRow({
+    kind: 'toggle',
+    id: 'actions',
+    icon: 'check-square',
+    title: 'Draft emails and events',
+    subtitle: 'Nothing is sent or added until you approve it',
+    setting: 'actionsEnabled',
   });
 
   registerSettingsSection(ForkSettingsSection);

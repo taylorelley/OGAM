@@ -42,12 +42,28 @@ function getToolIcon(toolName?: string): string {
       return 'video';
     case 'make_film':
       return 'film';
+    case 'draft_email':
+      return 'mail';
+    case 'draft_calendar_event':
+      return 'calendar';
+    case 'remember':
+    case 'forget':
+      return 'bookmark';
     default:
       return 'tool';
   }
 }
 
+/** Labels that need nothing from the result. */
+const FIXED_TOOL_LABELS: Record<string, string> = {
+  draft_email: 'Drafted an email',
+  draft_calendar_event: 'Drafted a calendar event',
+  remember: 'Saved to memory',
+  forget: 'Removed from memory',
+};
+
 function getToolLabel(toolName?: string, content?: string): string {
+  if (toolName && FIXED_TOOL_LABELS[toolName]) return FIXED_TOOL_LABELS[toolName];
   switch (toolName) {
     case 'web_search': {
       const queryMatch = content
@@ -107,6 +123,11 @@ function getRunningLabel(toolName?: string): string {
     case 'send_email':
     case 'draft_email':
       return 'Writing the email';
+    case 'draft_calendar_event':
+      return 'Preparing the event';
+    case 'remember':
+    case 'forget':
+      return 'Updating memory';
     case 'calculator':
       return 'Calculating';
     case 'get_current_datetime':
@@ -317,6 +338,7 @@ export const ToolResultMessage: React.FC<{
   colors: any;
 }> = ({ message, styles, colors }) => {
   const TaskToolDetail = useSlot(SLOTS.taskToolDetail);
+  const ToolResultAction = useSlot(SLOTS.toolResultAction);
   const toolIcon = getToolIcon(message.toolName);
   const toolLabel = getToolLabel(message.toolName, message.content);
   const durationLabel =
@@ -352,6 +374,7 @@ export const ToolResultMessage: React.FC<{
           colors={colors}
           detail={taskDetail}
         />
+        {ToolResultAction ? <ToolResultAction message={message} /> : null}
       </View>
     </View>
   );

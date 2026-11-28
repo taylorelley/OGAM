@@ -18,6 +18,9 @@
 
     <!-- For haptic feedback -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Drafted calendar events (src/fork/actions) are added only after the person approves them. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <!-- For downloading models on older Android versions -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
