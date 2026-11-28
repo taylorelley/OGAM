@@ -6,6 +6,9 @@ import { registerSettingsSection } from '../components/settings/sectionRegistry'
 import { registerScreen } from '../navigation/screenRegistry';
 import { registerToolExtension } from '../services/tools/extensions';
 import { memoryExtension } from './memory/memoryExtension';
+import { mcpExtension, refreshAllMcpServers } from './mcp/mcpExtension';
+import { useMcpServers } from './mcp/mcpServersStore';
+import { FORK_MCP_SCREEN, ForkMcpServersScreen } from './ui/ForkMcpServersScreen';
 import { FORK_MEMORY_SCREEN, ForkMemoryScreen } from './ui/ForkMemoryScreen';
 import { ForkSettingsSection, addForkSettingsRow } from './ui/ForkSettingsSection';
 
@@ -25,6 +28,20 @@ export function registerForkFeatures(): void {
     subtitle: 'What each persona remembers about you',
     screen: FORK_MEMORY_SCREEN,
   });
+
+  registerToolExtension(mcpExtension);
+  registerScreen({ name: FORK_MCP_SCREEN, component: ForkMcpServersScreen, options: { headerShown: false } });
+  addForkSettingsRow({
+    kind: 'nav',
+    id: 'mcp',
+    icon: 'server',
+    title: 'MCP servers',
+    subtitle: 'Tools from Linear, Notion, GitHub or your own servers',
+    screen: FORK_MCP_SCREEN,
+  });
+  // Tool lists can change on the server; ask again once the saved list has loaded.
+  if (useMcpServers.persist.hasHydrated()) refreshAllMcpServers();
+  else useMcpServers.persist.onFinishHydration(() => refreshAllMcpServers());
 
   registerSettingsSection(ForkSettingsSection);
 }

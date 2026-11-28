@@ -8,6 +8,9 @@ import { PRO_TOOLS_SCREEN } from './useIsProActive';
 import { proGateShown } from '../services/analytics/analytics';
 import { useGetPro } from './useGetPro';
 
+/** This fork's MCP servers screen (src/fork), opened in place of the Get Pro sheet. */
+const FORK_MCP_SCREEN = 'ForkMcpServers';
+
 /**
  * One callback for "open the Pro Tools destination", used everywhere the user can
  * reach pro tools (the chat quick-settings row and the Tools page header).
@@ -27,6 +30,9 @@ export function useOpenProTools(): () => void {
     const hasProScreen = getRegisteredScreens().some(s => s.name === PRO_TOOLS_SCREEN);
     if (hasAccess && hasProScreen) {
       navigation.navigate(PRO_TOOLS_SCREEN as any);
+    } else if (getRegisteredScreens().some(s => s.name === FORK_MCP_SCREEN)) {
+      // This fork's own MCP servers screen stands in for Pro Tools.
+      navigation.navigate(FORK_MCP_SCREEN as any);
     } else {
       proGateShown('tools');
       getPro('pro-tools');
