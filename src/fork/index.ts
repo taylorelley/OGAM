@@ -11,6 +11,8 @@ import { useMcpServers } from './mcp/mcpServersStore';
 import { FORK_MCP_SCREEN, ForkMcpServersScreen } from './ui/ForkMcpServersScreen';
 import { FORK_MEMORY_SCREEN, ForkMemoryScreen } from './ui/ForkMemoryScreen';
 import { ForkSettingsSection, addForkSettingsRow } from './ui/ForkSettingsSection';
+import { FORK_VOICE_SCREEN, ForkVoiceScreen } from './ui/ForkVoiceScreen';
+import { registerVoiceHooks } from './voice/voiceHooks';
 
 let registered = false;
 
@@ -42,6 +44,17 @@ export function registerForkFeatures(): void {
   // Tool lists can change on the server; ask again once the saved list has loaded.
   if (useMcpServers.persist.hasHydrated()) refreshAllMcpServers();
   else useMcpServers.persist.onFinishHydration(() => refreshAllMcpServers());
+
+  registerVoiceHooks();
+  registerScreen({ name: FORK_VOICE_SCREEN, component: ForkVoiceScreen, options: { headerShown: false } });
+  addForkSettingsRow({
+    kind: 'nav',
+    id: 'voice',
+    icon: 'volume-2',
+    title: 'Voice',
+    subtitle: 'Read replies aloud with the phone’s voice',
+    screen: FORK_VOICE_SCREEN,
+  });
 
   registerSettingsSection(ForkSettingsSection);
 }
